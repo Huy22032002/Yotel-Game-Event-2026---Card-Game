@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Presentation Screen</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/socket.io/socket.io.js"></script>
+  </head>
+
+  <body
+    class="min-h-screen bg-cover bg-center bg-fixed flex items-center justify-center overflow-hidden"
+  >
+    <video
+      poster="/images/bg2.jpg"
+      class="fixed inset-0 w-full h-full object-cover -z-20"
+      autoplay
+      muted
+      loop
+      playsinline
+    >
+      <source src="/videos/bg-video.mp4" type="video/mp4" />
+    </video>
+
+    <button
+      id="unlockAudioBtn"
+      class="fixed top-6 right-6 z-[9999] bg-yellow-400 text-black px-6 py-3 rounded-xl font-black"
+    >
+      🔊 BẬT ÂM THANH
+    </button>
+
+    <div class="w-[1500px] h-[820px] flex items-center justify-center">
+      <div
+        id="cardsContainer"
+        class="grid grid-cols-5 grid-rows-4 gap-x-14 gap-y-10 place-items-center w-full h-full bg-black/60 border-[6px] border-slate-600 p-10 rounded-[40px]"
+      ></div>
+    </div>
+
+    <%- include("partial/question-modal") %> <%- include("partial/event-modal")
+    %>
+
+    <script>
+      const socket = io();
+
+      let cards = [];
+      let currentCard = null;
+
+      let isManualPlayingMedia = false;
+
+      let audioUnlocked = false;
+
+      document
+        .getElementById("unlockAudioBtn")
+        .addEventListener("click", () => {
+          audioUnlocked = true;
+          document.getElementById("unlockAudioBtn").classList.add("hidden");
+        });
+
+      async function initScreen() {
+        const res = await fetch("/api/game-data");
+        const result = await res.json();
+
+        updateScreen(result.data);
+      }
+
+      socket.on("game:data", (data) => {
+        updateScreen(data);
+      });
+
+      socket.on("screen:play-media", ({ url, kind, mime }) => {
+        console.log("received media:", url, kind, mime);
+
+        isManualPlayingMedia = true;
+
+        document.getElementById("questionModal").classList.remove("hidden");
+
+        const box = document.getElementById("modalQuestionText");
+
+        if (kind === "audio") {
+          box.innerHTML = `
+      <div class="w-full">
+        <div class="text-6xl mb-6">🔊</div>
+        <audio id="screenMedia" controls autoplay class="w-full">
+          <source src="${url}" type="${mime || "audio/mpeg"}" />
+        </audio>
+      </div>
+    `;
+        }
+
+        if (kind === "video") {
+          box.innerHTML = `
+    <video id="screenMedia" controls autoplay playsinline
+      class="w-full max-h-[520px] object-contain rounded-2xl bg-black">
+      <source src="${url}" type="${mime || "video/mp4"}" />
+    </video>
+  `;
+
+          const video = document.getElementById("screenMedia");
+
+          video.muted = !audioUnlocked;
+
+          setTimeout(() => {
+            video.play().catch((err) => {
+              console.log("Autoplay bị chặn:", err);
+            });
+          }, 100);
+        }
+
+        let mediaPlayTimer = null;
+        clearTimeout(mediaPlayTimer);
+
+        mediaPlayTimer = setTimeout(() => {
+          document.getElementById("screenMedia")?.play();
+        }, 100);
+      });
+
+      socket.on("screen:stop-media", () => {
+        clearTimeout(mediaPlayTimer);
+
+        document
+          .querySelectorAll("#questionModal audio, #questionModal video")
+          .forEach((media) => {
+            media.pause();
+            media.currentTime = 0;
+            media.removeAttribute("src");
+            media.querySelectorAll("source").forEach((s) => s.remove());
+            media.load();
+          });
+
+        document.getElementById("modalQuestionText").innerHTML = "";
+        isManualPlayingMedia = false;
+        hideQuestionOnScreen();
+      });
+
+      socket.on("screen:reveal-answer", ({ card }) => {
+        if (!card) return;
+
+        const questionBox = document.getElementById("modalQuestionText");
+        const answerBox = document.getElementById("modalAnswerText");
+        const answerMedia = card.content?.answerMedia;
+
+        document.getElementById("modalQuestion").textContent = "ĐÁP ÁN";
+
+        questionBox.classList.add("hidden");
+        questionBox.innerHTML = "";
+
+        let html = `
+    <div class="text-center">
+      <div class="text-yellow-300 text-7xl font-black drop-shadow-xl mb-6">
+        ${card.content?.answer || "Không có đáp án"}
+      </div>
+  `;
+
+        if (answerMedia) {
+          html += renderMedia(answerMedia);
+        }
+
+        html += `</div>`;
+
+        answerBox.innerHTML = html;
+        answerBox.classList.remove("hidden");
+      });
+
+      function updateScreen(data) {
+        cards = data.cards || [];
+        currentCard = data.currentCard || null;
+
+        renderCards();
+
+        // ưu tiên event
+        if (data.lastAction) {
+          hideQuestionOnScreen();
+          showEventModalOnScreen(data.lastAction);
+          return;
+        }
+
+        hideEventModalOnScreen();
+
+        if (currentCard) {
+          if (!isManualPlayingMedia) {
+            showQuestionOnScreen(currentCard);
+          }
+        } else {
+          isManualPlayingMedia = false;
+          hideQuestionOnScreen();
+        }
+      }
+
+      function showEventModalOnScreen(action) {
+        const isPenalty =
+          action.type === "punishment" || Number(action.points) < 0;
+
+        document.getElementById("eventTitle").textContent = isPenalty
+          ? "HÌNH PHẠT"
+          : "CHÚC MỪNG";
+
+        document.getElementById("eventEmoji").textContent = isPenalty
+          ? "💥"
+          : "🎉";
+
+        document.getElementById("eventMessage").textContent =
+          action.message || "";
+
+        const modalBox = document.querySelector("#eventModal > div");
+
+        modalBox.className = isPenalty
+          ? "w-[700px] rounded-[40px] bg-gradient-to-b from-red-500 to-red-900 text-white text-center p-10"
+          : "w-[700px] rounded-[40px] bg-gradient-to-b from-emerald-500 to-emerald-800 text-white text-center p-10";
+
+        document.getElementById("eventModal").classList.remove("hidden");
+
+        // màn hình trình chiếu tự đóng sau 4s
+        clearTimeout(window.eventTimer);
+
+        window.eventTimer = setTimeout(() => {
+          hideEventModalOnScreen();
+        }, 4000);
+      }
+
+      function hideEventModalOnScreen() {
+        document.getElementById("eventModal").classList.add("hidden");
+      }
+
+      function renderCards() {
+        const container = document.getElementById("cardsContainer");
+        container.innerHTML = "";
+
+        cards.forEach((card) => {
+          const item = document.createElement("div");
+
+          item.className = `
+          relative w-40 h-40 rounded-full
+          flex items-center justify-center
+          transition-all duration-300
+          ${card.status === "OPEN" ? "scale-110 brightness-125" : ""}
+          ${card.status === "CLOSED" ? "opacity-25 grayscale" : ""}
+        `;
+
+          //   item.innerHTML = `
+          //   <div class="absolute inset-0 rounded-full bg-blue-950 border-[5px] border-blue-300 shadow-[0_0_24px_rgba(59,130,246,.9)]"></div>
+
+          //   <div class="absolute inset-[9px] rounded-full bg-gradient-to-br from-blue-400 via-blue-900 to-black shadow-[inset_0_0_25px_rgba(255,255,255,.35)]"></div>
+
+          //   <img
+          //     src="/images/ball2.png"
+          //     class="relative z-10 w-[112px] h-[112px] object-contain drop-shadow-xl"
+          //   />
+
+          //   <div class="absolute -top-2 -right-2 z-20 w-11 h-11 rounded-full bg-white border-4 border-blue-400 flex items-center justify-center font-black text-blue-950 text-lg">
+          //     ${card.meta?.code || card.id}
+          //   </div>
+          // `;
+          item.innerHTML = `
+  <!-- outer metallic ring -->
+  <div class="
+    absolute inset-0 rounded-full
+    bg-[conic-gradient(from_20deg,#0b1220,#d7e2ef,#5b6573,#111827,#f8fafc,#64748b,#0b1220)]
+    shadow-[0_0_26px_rgba(59,130,246,.85),inset_0_0_18px_rgba(255,255,255,.55)]
+  "></div>
+
+  <!-- dark groove -->
+  <div class="
+    absolute inset-[7px] rounded-full
+    bg-[conic-gradient(from_180deg,#020617,#1e293b,#64748b,#020617,#94a3b8,#0f172a)]
+    shadow-[inset_0_0_18px_rgba(0,0,0,.9)]
+  "></div>
+
+  <!-- blue neon ring -->
+  <div class="
+    absolute inset-[14px] rounded-full
+    bg-[conic-gradient(from_0deg,#0ea5e9,#1d4ed8,#020617,#38bdf8,#1e40af,#020617,#0ea5e9)]
+    shadow-[0_0_22px_rgba(56,189,248,.9),inset_0_0_18px_rgba(147,197,253,.5)]
+  "></div>
+
+  <!-- inner dark circle -->
+  <div class="
+    absolute inset-[23px] rounded-full
+    bg-[radial-gradient(circle_at_35%_25%,#e0f2fe_0%,#60a5fa_18%,#1e3a8a_45%,#020617_78%)]
+    border border-blue-200/40
+    shadow-[inset_0_0_28px_rgba(0,0,0,.85)]
+  "></div>
+
+  <!-- small neon dots -->
+  <div class="absolute top-2 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-blue-300 shadow-[0_0_14px_rgba(147,197,253,1)]"></div>
+  <div class="absolute bottom-2 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-blue-400 shadow-[0_0_14px_rgba(96,165,250,1)]"></div>
+  <div class="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-blue-400 shadow-[0_0_14px_rgba(96,165,250,1)]"></div>
+  <div class="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-blue-300 shadow-[0_0_14px_rgba(147,197,253,1)]"></div>
+
+  <img
+    src="/images/ball2.png"
+    class="relative z-10 w-[140px] h-[140px] object-contain drop-shadow-[0_0_18px_rgba(147,197,253,.9)]"
+  />
+
+  <div class="absolute -top-2 -right-2 z-20 w-16 h-16 rounded-full bg-slate-900 border-4 border-blue-300 flex items-center justify-center font-black text-white text-lg shadow-[0_0_16px_rgba(96,165,250,.9)]">
+    ${card.meta?.code || card.id}
+  </div>
+`;
+          container.appendChild(item);
+        });
+      }
+
+      function showQuestionOnScreen(card) {
+        document.getElementById("cardTypeBadge").textContent =
+          getCardBadge(card);
+
+        document.getElementById("modalQuestion").textContent =
+          `${card.title} - ${card.gameplay?.points || 0} điểm`;
+
+        document.getElementById("modalQuestionText").classList.remove("hidden");
+
+        renderModalContent(card);
+
+        document.getElementById("modalAnswerText").textContent =
+          card.content?.answer || "Không có đáp án";
+
+        document.getElementById("modalAnswerText").classList.add("hidden");
+        document.getElementById("revealAnswerBtn")?.classList.add("hidden");
+        document.getElementById("correctBtn")?.classList.add("hidden");
+        document.getElementById("wrongBtn")?.classList.add("hidden");
+        document.getElementById("stealCorrectBtn")?.classList.add("hidden");
+        document.getElementById("stealWrongBtn")?.classList.add("hidden");
+        document.getElementById("closeModalBtn")?.classList.add("hidden");
+
+        document.getElementById("questionModal").classList.remove("hidden");
+      }
+
+      function hideQuestionOnScreen() {
+        document.getElementById("questionModal")?.classList.add("hidden");
+      }
+
+      function getCardBadge(card) {
+        if (card.type === "audio_reverse") return "🔊 ĐOÁN ÂM THANH";
+        if (card.type === "image_guess") return "🖼️ ĐOÁN HÌNH";
+        if (card.type === "challenge") return "🎯 THỬ THÁCH";
+        if (card.type === "question") return "❓ CÂU HỎI";
+        if (card.type === "fast_answer") return "⚡ NHANH TAY";
+
+        return "⚽ MINI GAME CARD";
+      }
+
+      function renderModalContent(card) {
+        const box = document.getElementById("modalQuestionText");
+
+        if (card.type === "image_guess") {
+          box.innerHTML = `
+      <div class="w-full">
+        <div class="text-3xl font-black mb-6">
+          ${card.content?.question || "Đây là hình gì?"}
+        </div>
+        ${renderMedia(card.content?.media)}
+      </div>
+    `;
+          return;
+        }
+
+        if (card.type === "audio_reverse") {
+          box.innerHTML = `
+      <div class="w-full">
+        <div class="text-3xl font-black mb-8">
+          ${card.content?.question || "Đây là âm thanh gì?"}
+        </div>
+        ${renderMedia(card.content?.media)}
+      </div>
+    `;
+          return;
+        }
+
+        if (card.type === "challenge") {
+          box.innerHTML = `
+      <div class="text-center">
+        <div class="text-6xl mb-5">🎯</div>
+        <div>${card.content?.question || "Thử thách!"}</div>
+      </div>
+    `;
+          return;
+        }
+
+        box.innerHTML = `
+    <div>${card.content?.question || ""}</div>
+  `;
+      }
+
+      function renderMedia(media) {
+        if (!media) return "";
+
+        const kind =
+          media.kind ||
+          (media.image
+            ? "image"
+            : media.audio
+              ? "audio"
+              : media.video
+                ? "video"
+                : "");
+
+        const url =
+          media.url || media.image || media.audio || media.video || "";
+
+        if (!url) return "";
+
+        if (kind === "image") {
+          return `
+      <div class="mt-6 rounded-[28px] bg-black/35 border border-white/20 p-4">
+        <img src="${url}" class="max-h-[380px] w-full object-contain rounded-2xl" />
+      </div>
+    `;
+        }
+
+        if (kind === "audio") {
+          return `
+      <div class="mt-6 rounded-[28px] bg-black/35 border border-white/20 p-8">
+        <div class="text-6xl mb-4">🔊</div>
+        <audio controls class="w-full">
+          <source src="${url}" type="${media.mime || "audio/mpeg"}" />
+        </audio>
+      </div>
+    `;
+        }
+
+        if (kind === "video") {
+          return `
+      <div class="mt-6 rounded-[28px] bg-black/35 border border-white/20 p-4">
+        <video controls class="w-full max-h-[420px] object-contain rounded-2xl bg-black">
+          <source src="${url}" type="${media.mime || "video/mp4"}" />
+        </video>
+      </div>
+    `;
+        }
+
+        return "";
+      }
+
+      window.addEventListener("DOMContentLoaded", initScreen);
+    </script>
+  </body>
+</html>

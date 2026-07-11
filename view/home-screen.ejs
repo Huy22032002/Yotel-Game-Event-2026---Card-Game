@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mini Game 2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/socket.io/socket.io.js"></script>
+  </head>
+  <body
+    class="min-h-screen bg-cover bg-center bg-fixed"
+    style="background-image: url(&quot;/images/bg2.jpg&quot;)"
+  >
+    <!-- Header Section - Team Selection -->
+    <div class="container mx-auto p-6">
+      <div
+        class="bg-slate-950/85 rounded-3xl shadow-2xl p-6 border border-white/10"
+      >
+        <h1 class="text-4xl font-black italic mb-6 text-white tracking-wide">
+          🎮 MINI GAME 2
+        </h1>
+
+        <h2 class="text-2xl font-black italic mb-5 text-white tracking-wide">
+          👥 CHỌN ĐỘI THI ĐẤU
+        </h2>
+
+        <div class="grid grid-cols-5 gap-4" id="teamSelector"></div>
+      </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <div class="container mx-auto p-6 grid grid-cols-3 gap-6 min-h-screen">
+      <!-- Left Section - Cards Grid (30 cards) -->
+      <div class="col-span-2">
+        <div
+          class="bg-slate-950/85 rounded-3xl shadow-2xl p-6 border border-white/10"
+        >
+          <h2 class="text-2xl font-black italic mb-6 text-white tracking-wide">
+            ⚽ BẢNG CÂU HỎI
+          </h2>
+
+          <div class="grid grid-cols-5 gap-8" id="cardsContainer"></div>
+        </div>
+      </div>
+      <!-- Right Section - Leaderboard -->
+      <div class="col-span-1">
+        <div
+          class="bg-slate-950/85 rounded-3xl shadow-2xl p-6 sticky top-6 border border-white/10"
+        >
+          <h2 class="text-2xl font-black italic mb-6 text-white tracking-wide">
+            🏆 BẢNG XẾP HẠNG
+          </h2>
+
+          <div id="leaderboardTable" class="space-y-4">
+            <!-- Leaderboard cards render here -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <%- include("partial/question-modal") %> <%- include("partial/event-modal")
+    %>
+
+    <script>
+      async function callApi(url, body = {}) {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(body),
+        });
+
+        const result = await response.json();
+
+        cards = result.data.cards;
+        teams = result.data.teams;
+
+        renderTeamSelector();
+        renderCards();
+        renderLeaderboard();
+
+        return result.data;
+      }
+
+      // Initialize Socket.io connection
+      const socket = io();
+
+      socket.on("game:data", (data) => {
+        cards = data.cards;
+        teams = data.teams;
+
+        renderTeamSelector();
+        renderCards();
+        renderLeaderboard();
+
+        if (typeof renderStealQueue === "function") {
+          renderStealQueue(data.stealQueue);
+        }
+      });
+
+      let teams = [];
+      let cards = [];
+      let selectedTeam = null;
+      let currentCard = null;
+
+      // Initialize the game UI
+      async function initializeGame() {
+        // // Generate 30 sample cards
+        // cards = generateCards(30);
+        const response = await fetch("/api/game-data");
+        const result = await response.json();
+
+        cards = result.data.cards;
+        teams = result.data.teams;
+
+        // Render UI components
+        renderTeamSelector();
+        renderCards();
+        renderLeaderboard();
+      }
+
+      // Generate sample cards
+      function generateCards(count) {
+        const cardArray = [];
+        const questionTypes = ["point", "punishment", "challenge", "question"];
+
+        for (let i = 1; i <= count; i++) {
+          cardArray.push({
+            id: i,
+            name: `Thẻ ${i}`,
+            question: `Câu hỏi ${i}: Đây là câu hỏi mẫu thứ ${i}?`,
+            answer: `Đáp án ${i}: Đây là đáp án mẫu`,
+            points: ((i % 4) + 1) * 10,
+            status: "hidden",
+            type: questionTypes[i % 4],
+          });
+        }
+
+        return cardArray;
+      }
+
+      // Render team selector buttons
+      function renderTeamSelector() {
+        const container = document.getElementById("teamSelector");
+        container.innerHTML = "";
+
+        teams.forEach((team) => {
+          const isSelected = selectedTeam?.id === team.id;
+
+          const btn = document.createElement("button");
+
+          btn.className = `
+        flex items-center gap-4 rounded-3xl px-5 py-4
+        transition transform hover:scale-105
+        ${
+          isSelected
+            ? "bg-emerald-900/60 border border-emerald-400/60 shadow-[0_0_25px_rgba(52,211,153,0.35)]"
+            : "bg-zinc-800/85 border border-white/10 hover:border-emerald-300/50"
+        }
+      `;
+
+          btn.innerHTML = `
+        <div class="
+          w-14 h-14 rounded-full flex items-center justify-center
+          text-lg font-black
+          ${
+            isSelected
+              ? "bg-emerald-400/25 border border-emerald-300 text-white"
+              : "bg-zinc-900 border border-white/10 text-gray-300"
+          }
+        ">
+          ${team.code || team.name.slice(0, 2).toUpperCase()}
+        </div>
+
+        <div class="text-left">
+          <div class="text-white font-black text-lg">
+            ${team.name}
+          </div>
+          <div class="font-bold text-sm ${
+            isSelected ? "text-emerald-300" : "text-gray-400"
+          }">
+            ${team.score.toLocaleString()} điểm
+          </div>
+        </div>
+      `;
+
+          btn.onclick = () => selectTeam(team);
+          container.appendChild(btn);
+        });
+      }
+      // Select a team
+      async function selectTeam(team) {
+        selectedTeam = team;
+
+        console.log("196 home-screen: selected team: ", team);
+
+        await callApi("/api/team/current", {
+          teamId: team.id,
+        });
+
+        renderTeamSelector();
+      }
+
+      // Render cards grid
+      function renderCards() {
+        const container = document.getElementById("cardsContainer");
+        container.innerHTML = "";
+
+        cards.forEach((card) => {
+          const cardEl = document.createElement("button");
+
+          cardEl.className = `
+        relative w-28 h-28 mx-auto rounded-full
+        flex items-center justify-center
+        transition transform hover:scale-110
+        ${card.status === "HIDDEN" ? "cursor-pointer" : ""}
+        ${
+          card.status === "CLOSED"
+            ? "opacity-35 cursor-not-allowed grayscale"
+            : ""
+        }
+        ${card.status === "OPEN" ? "scale-105" : ""}
+      `;
+
+          cardEl.innerHTML = `
+        <div class="
+          absolute inset-0 rounded-full
+          bg-slate-700
+          border-[6px] border-slate-500
+          shadow-[0_0_22px_rgba(15,23,42,0.9)]
+        "></div>
+
+        <div class="
+          absolute inset-[10px] rounded-full
+          bg-emerald-900/80
+          border border-emerald-300/50
+          shadow-[inset_0_0_18px_rgba(110,231,183,0.45)]
+        "></div>
+
+        <div class="
+          absolute inset-[18px] rounded-full
+          bg-gradient-to-br from-emerald-400 via-emerald-800 to-emerald-950
+          shadow-[inset_0_0_25px_rgba(0,0,0,0.8)]
+        "></div>
+
+        <img
+          src="/images/ball2.png"
+          class="relative z-10 w-[92px] h-[92px] object-contain drop-shadow-xl"
+          alt="football"
+        />
+
+        <div class="
+          absolute -top-2 -right-2 z-20
+          w-12 h-12 rounded-full
+          bg-emerald-300 border-4 border-white
+          flex items-center justify-center
+          font-black text-emerald-900 text-lg
+          shadow-[0_0_18px_rgba(110,231,183,0.8)]
+        ">
+          ${card.meta?.code || card.id}
+        </div>
+      `;
+
+          cardEl.disabled = card.status !== "HIDDEN";
+
+          cardEl.onclick = async () => {
+            if (selectedTeam && card.status === "HIDDEN") {
+              await openCard(card);
+            } else if (!selectedTeam) {
+              alert("Vui lòng chọn một đội trước!");
+            }
+          };
+
+          container.appendChild(cardEl);
+        });
+      }
+
+      // Open card and show question
+      async function openCard(card) {
+        const data = await callApi("/api/cards/open", {
+          cardId: card.id,
+        });
+
+        currentCard = data.currentCard;
+        playSound("open");
+
+        if (data.lastAction) {
+          showEventModal(data.lastAction);
+          return;
+        }
+
+        if (!currentCard) return;
+
+        document.getElementById("cardTypeBadge").textContent =
+          getCardBadge(currentCard);
+
+        document.getElementById("modalQuestion").textContent =
+          `${currentCard.title} - ${currentCard.gameplay?.points || 0} điểm`;
+
+        renderModalContent(currentCard);
+
+        document.getElementById("modalAnswerText").textContent =
+          currentCard.content?.answer || "Không có đáp án";
+
+        document.getElementById("modalAnswerText").classList.add("hidden");
+        document.getElementById("revealAnswerBtn").classList.remove("hidden");
+        document.getElementById("stealQueuePanel").classList.add("hidden");
+        document.getElementById("questionModal").classList.remove("hidden");
+
+        renderCards();
+      }
+
+      function renderModalContent(card) {
+        const renderers = {
+          question: renderQuestionCard,
+          image_guess: renderImageGuessCard,
+          audio_reverse: renderAudioCard,
+          challenge_video: renderAudioCard,
+          challenge: renderChallengeCard,
+          fast_answer: renderQuestionCard,
+        };
+
+        const renderer = renderers[card.type] || renderQuestionCard;
+
+        renderer(card);
+      }
+
+      function renderQuestionCard(card) {
+        document.getElementById("modalQuestionText").innerHTML = `
+          <div>
+            ${card.content?.question || ""}
+          </div>
+          `;
+      }
+
+      function renderAudioCard(card) {
+        const media = card.content?.media;
+
+        document.getElementById("modalQuestionText").innerHTML = `
+          <div class="w-full">
+            <div class="text-3xl font-black mb-8">
+              ${card.content?.question || "Đây là âm thanh gì?"}
+            </div>
+            ${renderMedia(media)}
+          </div>
+          `;
+      }
+
+      function renderImageGuessCard(card) {
+        const media = card.content?.media;
+
+        document.getElementById("modalQuestionText").innerHTML = `
+          <div class="w-full">
+            <div class="text-3xl font-black mb-6">
+              ${card.content?.question || "Đây là ai?"}
+            </div>
+              ${renderMedia(media)}
+          </div>
+          `;
+      }
+
+      function renderChallengeCard(card) {
+        document.getElementById("modalQuestionText").innerHTML = `
+          <div class="text-center">
+            <div class="text-6xl mb-5">🎯</div>
+            <div>${card.content?.question || "Thử thách!"}</div>
+          </div>
+        `;
+      }
+
+      function renderMedia(media) {
+        if (!media) return "";
+
+        const kind =
+          media.kind ||
+          (media.image
+            ? "image"
+            : media.audio
+              ? "audio"
+              : media.video
+                ? "video"
+                : "");
+
+        const url =
+          media.url || media.image || media.audio || media.video || "";
+
+        if (!url) return "";
+
+        if (kind === "image") {
+          return `
+      <div class="mt-6 rounded-[28px] bg-black/35 border border-white/20 p-4 shadow-[0_0_35px_rgba(16,185,129,.35)]">
+        <img
+          src="${url}"
+          class="max-h-[380px] w-full object-contain rounded-2xl"
+          alt="question image"
+        />
+      </div>
+    `;
+        }
+
+        if (kind === "audio" || kind === "video") {
+          return `
+    <div class="mt-6">
+      <button
+        onclick="playMediaOnScreen('${url}', '${kind}', '${media.mime || ""}')"
+        class="bg-yellow-400 text-black px-8 py-4 rounded-2xl font-black text-2xl"
+      >
+        ▶ PHÁT TRÊN MÀN HÌNH
+      </button>
+    </div>
+  `;
+        }
+
+        return "";
+      }
+
+      function playMediaOnScreen(url, kind, mime) {
+        socket.emit("screen:play-media", {
+          url,
+          kind,
+          mime,
+        });
+      }
+
+      function getCardBadge(card) {
+        const type = card.type;
+
+        if (type === "audio_reverse") return "🔊 ĐOÁN ÂM THANH";
+        if (type === "image_guess") return "🖼️ ĐOÁN HÌNH";
+        if (type === "challenge" || type === "challenge_video")
+          return "🎯 THỬ THÁCH";
+        if (type === "question") return "❓ CÂU HỎI";
+        if (type === "fast_answer") return "⚡ NHANH TAY";
+
+        return "⚽ MINI GAME CARD";
+      }
+
+      function showEventModal(action) {
+        if (action.type === "modifier") {
+          playSound("bonus");
+        }
+
+        if (action.type === "punishment") {
+          playSound("punishment");
+        }
+
+        const isPenalty =
+          action.type === "punishment" || Number(action.points) < 0;
+        const isBonus =
+          action.type === "bonus" ||
+          action.type === "modifier" ||
+          Number(action.points) > 0;
+
+        document.getElementById("eventTitle").textContent = isPenalty
+          ? "HÌNH PHẠT"
+          : "CHÚC MỪNG";
+
+        document.getElementById("eventEmoji").textContent = isPenalty
+          ? "💥"
+          : "🎉";
+
+        document.getElementById("eventMessage").textContent = action.message;
+
+        const eventBox = document.querySelector("#eventModal > div");
+
+        eventBox.className = isPenalty
+          ? "w-[700px] rounded-[40px] bg-gradient-to-b from-red-500 to-red-900 text-white text-center p-10"
+          : "w-[700px] rounded-[40px] bg-gradient-to-b from-emerald-500 to-emerald-800 text-white text-center p-10";
+
+        document.getElementById("eventModal").classList.remove("hidden");
+      }
+
+      document.getElementById("closeEventBtn").addEventListener("click", () => {
+        document.getElementById("eventModal").classList.add("hidden");
+      });
+
+      // Reveal answer
+      document
+        .getElementById("revealAnswerBtn")
+        .addEventListener("click", function () {
+          document.getElementById("modalAnswerText").classList.remove("hidden");
+          this.classList.add("hidden");
+
+          socket.emit("screen:reveal-answer", {
+            card: currentCard,
+          });
+        });
+      document
+        .getElementById("correctBtn")
+        .addEventListener("click", async () => {
+          if (!selectedTeam) {
+            alert("Vui lòng chọn team");
+            return;
+          }
+
+          // dừng media trên màn hình trình chiếu
+          socket.emit("screen:stop-media");
+
+          await callApi("/api/answer/correct", {
+            teamId: selectedTeam.id,
+          });
+
+          playSound("correct");
+          document.getElementById("questionModal").classList.add("hidden");
+        });
+
+      document
+        .getElementById("wrongBtn")
+        .addEventListener("click", async () => {
+          const data = await callApi("/api/answer/wrong");
+          playSound("wrong");
+          document.getElementById("stealQueuePanel").classList.remove("hidden");
+
+          renderStealQueue(data.stealQueue);
+        });
+
+      document
+        .getElementById("stealCorrectBtn")
+        .addEventListener("click", async () => {
+          const data = await callApi("/api/steal/correct");
+
+          renderStealQueue(data.stealQueue);
+
+          socket.emit("screen:stop-media");
+
+          document.getElementById("questionModal").classList.add("hidden");
+        });
+
+      document
+        .getElementById("stealWrongBtn")
+        .addEventListener("click", async () => {
+          const data = await callApi("/api/steal/wrong");
+          playSound("wrong");
+
+          renderStealQueue(data.stealQueue);
+        });
+
+      function renderStealQueue(queue = []) {
+        const panel = document.getElementById("stealQueuePanel");
+        const container = document.getElementById("stealQueue");
+
+        if (!queue || queue.length === 0) {
+          container.innerHTML = `
+      <div class="text-white/70 font-bold">
+        Chưa có team nào
+      </div>
+    `;
+          return;
+        }
+
+        panel.classList.remove("hidden");
+
+        container.innerHTML = queue
+          .map((team, index) => {
+            const rankText =
+              index === 0 ? "1ST" : index === 1 ? "2ND" : `${index + 1}RD`;
+
+            const activeClass =
+              index === 0
+                ? "bg-emerald-400/35 border border-emerald-300/50"
+                : "bg-white/10 border border-white/10";
+
+            return `
+        <div class="${activeClass} rounded-2xl px-4 py-3 flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full flex items-center justify-center bg-white/15 text-white font-black">
+            ${index + 1}
+          </div>
+
+          <div>
+            <div class="text-xs font-black text-white/70">
+              ${rankText}
+            </div>
+            <div class="text-white font-black">
+              ${team.name}
+            </div>
+          </div>
+        </div>
+      `;
+          })
+          .join("");
+      }
+      // Close modal
+      document
+        .getElementById("closeModalBtn")
+        .addEventListener("click", async function () {
+          if (currentCard) {
+            const localCard = cards.find((card) => card.id === currentCard.id);
+
+            if (localCard) {
+              localCard.status = "CLOSED";
+            }
+
+            renderCards();
+          }
+
+          const data = await callApi("/api/cards/close");
+
+          cards = data.cards;
+          teams = data.teams;
+
+          renderCards();
+          renderTeamSelector();
+          renderLeaderboard();
+
+          currentCard = null;
+
+          document.getElementById("questionModal").classList.add("hidden");
+        });
+      // Render leaderboard
+      function renderLeaderboard() {
+        const container = document.getElementById("leaderboardTable");
+        container.innerHTML = "";
+
+        const sortedTeams = [...teams].sort((a, b) => b.score - a.score);
+
+        sortedTeams.forEach((team, index) => {
+          const item = document.createElement("div");
+
+          item.className = `
+        flex items-center gap-4 rounded-3xl px-5 py-4
+        ${
+          index === 0
+            ? "bg-emerald-900/60 border border-emerald-400/60 shadow-[0_0_25px_rgba(52,211,153,0.35)]"
+            : "bg-zinc-800/85 border border-white/10"
+        }
+      `;
+
+          item.innerHTML = `
+        <div class="w-10 text-4xl font-black italic ${
+          index === 0 ? "text-emerald-300" : "text-slate-500"
+        }">
+          ${index + 1}
+        </div>
+
+        <div class="w-14 h-14 rounded-full flex items-center justify-center text-lg font-black
+          ${
+            index === 0
+              ? "bg-emerald-400/25 border border-emerald-300 text-white"
+              : "bg-zinc-900 border border-white/10 text-gray-300"
+          }">
+          ${team.code || team.name.slice(0, 2).toUpperCase()}
+        </div>
+
+        <div>
+          <div class="text-white font-black text-lg">
+            ${team.name}
+          </div>
+          <div class="font-bold text-sm ${
+            index === 0 ? "text-emerald-300" : "text-gray-400"
+          }">
+            ${team.score.toLocaleString()} PTS
+          </div>
+        </div>
+      `;
+
+          container.appendChild(item);
+        });
+      }
+      // Initialize game when page loads
+      window.addEventListener("DOMContentLoaded", initializeGame);
+
+      //sounds
+      const sounds = {
+        open: new Audio("/sounds/open.mp3"),
+        correct: new Audio("/sounds/correct.mp3"),
+        wrong: new Audio("/sounds/wrong.mp3"),
+        bonus: new Audio("/sounds/bonus.mp3"),
+        punishment: new Audio("/sounds/punishment.mp3"),
+      };
+
+      function playSound(name) {
+        if (!sounds[name]) return;
+
+        sounds[name].currentTime = 0;
+        sounds[name].play();
+      }
+    </script>
+  </body>
+</html>

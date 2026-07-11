@@ -1,0 +1,469 @@
+[
+  {
+    "id": 1,
+    "type": "image_guess",
+
+    "title": "Đoán hình",
+
+    "content": {
+      "question": "Đây là hình gì?",
+      "answer": "Cây Nấm",
+      "answerMedia": {
+        "kind": "image",
+        "url": "/images/questions/nam-normal.jpg"
+      },
+
+      "choices": [],
+
+      "media": {
+        "image": "/images/questions/nam-phong-to.png",
+        "audio": null,
+        "video": null
+      }
+    },
+
+    "gameplay": {
+      "points": 20,
+      "timeLimit": 15,
+      "canSteal": true,
+      "autoClose": true
+    },
+
+    "effects": [],
+
+    "meta": {
+      "difficulty": "medium",
+      "category": "football"
+    },
+    "status": "HIDDEN"
+  },
+  {
+    "id": 2,
+    "type": "audio_reverse",
+
+    "title": "Nghe nhạc đoán tên",
+
+    "content": {
+      "question": "Đây là bài hát gì?",
+
+      "answer": "Phép màu",
+
+      "media": {
+        "kind": "video",
+        "source": "local",
+        "url": "/audio/phepmau.mp4",
+        "mime": "audio/mpeg"
+      }
+    },
+
+    "gameplay": {
+      "points": 20,
+      "timeLimit": 20
+    },
+    "status": "HIDDEN"
+  },
+
+  {
+    "id": 3,
+    "type": "audio_reverse",
+
+    "title": "Nghe nhạc đoán tên",
+
+    "content": {
+      "question": "Đây là bài hát gì?",
+
+      "answer": "Thiệp hồng sai tên",
+
+      "media": {
+        "kind": "video",
+        "source": "local",
+        "url": "/audio/thiephongsaiten.mp4",
+        "mime": "audio/mpeg"
+      }
+    },
+
+    "gameplay": {
+      "points": 20,
+      "timeLimit": 20
+    },
+    "status": "HIDDEN"
+  },
+  {
+    "id": 4,
+    "type": "punishment",
+
+    "title": "Mất điểm",
+
+    "content": {
+      "question": "Bạn bị trừ điểm"
+    },
+
+    "gameplay": {
+      "points": -20
+    },
+    "status": "HIDDEN"
+  },
+  {
+    "id": 5,
+    "type": "bonus",
+
+    "title": "Cộng điểm",
+    "status": "HIDDEN",
+
+    "content": {
+      "question": "Bạn được cộng điểm"
+    },
+
+    "gameplay": {
+      "points": 20
+    }
+  },
+  {
+    "id": 6,
+    "type": "audio_reverse",
+
+    "title": "Nghe nhạc đoán tên",
+
+    "content": {
+      "question": "Đây là bài hát gì?",
+
+      "answer": "Vạn sự như ý",
+
+      "media": {
+        "kind": "video",
+        "source": "local",
+        "url": "/audio/vansunhuy.mp4",
+        "mime": "audio/mpeg"
+      }
+    },
+
+    "gameplay": {
+      "points": 20,
+      "timeLimit": 20
+    },
+    "status": "HIDDEN"
+  },
+  {
+    "id": 7,
+    "type": "audio_reverse",
+
+    "title": "Thử thách diễn xuất",
+
+    "content": {
+      "question": "Đóng vai người chồng gia trưởng",
+
+      "answer": null,
+
+      "media": {
+        "kind": "video",
+        "source": "local",
+        "url": "/audio/act1.mp4",
+        "mime": "audio/mpeg"
+      }
+    },
+
+    "gameplay": {
+      "points": 20,
+      "timeLimit": 20
+    },
+    "status": "HIDDEN"
+  },
+  {
+    "id": 8,
+    "type": "audio_reverse",
+
+    "title": "Nghe nhạc đoán tên",
+
+    "content": {
+      "question": "Đây là bài hát gì?",
+
+      "answer": "Muốn cua anh làm bồ",
+
+      "media": {
+        "kind": "video",
+        "source": "local",
+        "url": "/audio/muoncuaanhlambo.mp4",
+        "mime": "audio/mpeg"
+      }
+    },
+
+    "gameplay": {
+      "points": 20,
+      "timeLimit": 20
+    },
+    "status": "HIDDEN"
+  },
+  {
+    "id": 9,
+    "type": "challenge_video",
+    "title": "Thử thách",
+    "content": {
+      "question": "Đuổi hình bắt chữ",
+      "answer": "Học thầy không tày học bạn",
+      "media": {
+        "kind": "video",
+        "source": "local",
+        "url": "/audio/hoc-thay-khong-tay-hoc-ban.mp4",
+        "mime": "audio/mpeg"
+      }
+    },
+    "gameplay": {
+      "points": 20,
+      "timeLimit": 15
+    },
+    "status": "HIDDEN"
+  },
+  {
+    "id": 10,
+    "type": "challenge_video",
+    "title": "Nhảy theo video",
+    "content": {
+      "question": "Cả team nhảy theo đoạn clip sau",
+      "answer": null,
+      "media": {
+        "kind": "video",
+        "source": "local",
+        "url": "/audio/dance.mp4",
+        "mime": "audio/mpeg"
+      }
+    },
+    "gameplay": {
+      "points": 20,
+      "timeLimit": 20
+    },
+    "status": "HIDDEN"
+  },
+  {
+    "id": 11,
+    "type": "challenge_video",
+
+    "title": "Thử thách diễn xuất",
+
+    "content": {
+      "question": "Đóng vai bạn gái nhõng nhẽo",
+
+      "answer": null,
+
+      "media": {
+        "kind": "video",
+        "source": "local",
+        "url": "/audio/act2.mp4",
+        "mime": "audio/mpeg"
+      }
+    },
+
+    "gameplay": {
+      "points": 20,
+      "timeLimit": 20
+    },
+    "status": "HIDDEN"
+  },
+  {
+    "id": 12,
+    "type": "challenge_video",
+    "title": "Thử thách",
+    "content": {
+      "question": "Đuổi hình bắt chữ",
+      "answer": "Cơm lành canh ngọt",
+      "media": {
+        "kind": "video",
+        "source": "local",
+        "url": "/audio/com-lanh-canh-ngot.mp4",
+        "mime": "audio/mpeg"
+      }
+    },
+    "gameplay": {
+      "points": 20,
+      "timeLimit": 15
+    },
+    "status": "HIDDEN"
+  },
+  {
+    "id": 13,
+    "type": "image_guess",
+
+    "title": "Đoán hình",
+
+    "content": {
+      "question": "Đây là bài hát gì?",
+      "answer": "Come My Way",
+
+      "choices": [],
+
+      "media": {
+        "image": "/images/questions/glitch-CMW.png",
+        "audio": null,
+        "video": null
+      }
+    },
+
+    "gameplay": {
+      "points": 20,
+      "timeLimit": 15,
+      "canSteal": true,
+      "autoClose": true
+    },
+
+    "effects": [],
+
+    "meta": {
+      "difficulty": "medium",
+      "category": "football"
+    },
+    "status": "HIDDEN"
+  },
+  {
+    "id": 14,
+    "type": "challenge_video",
+    "title": "Thử thách",
+    "content": {
+      "question": "Đuổi hình bắt chữ",
+      "answer": "Học đi đôi với hành",
+      "media": {
+        "kind": "video",
+        "source": "local",
+        "url": "/audio/hoc-di-doi-voi-hanh.mp4",
+        "mime": "audio/mpeg"
+      }
+    },
+    "gameplay": {
+      "points": 20,
+      "timeLimit": 15
+    },
+    "status": "HIDDEN"
+  },
+  {
+    "id": 15,
+    "type": "image_guess",
+
+    "title": "Đoán hình",
+
+    "content": {
+      "question": "Đây là ai?",
+      "answer": "Sếp Vinh",
+
+      "choices": [],
+
+      "media": {
+        "image": "/images/questions/face_guess.png",
+        "audio": null,
+        "video": null
+      }
+    },
+
+    "gameplay": {
+      "points": 20,
+      "timeLimit": 15,
+      "canSteal": true,
+      "autoClose": true
+    },
+
+    "effects": [],
+
+    "meta": {
+      "difficulty": "medium",
+      "category": "football"
+    },
+    "status": "HIDDEN"
+  },
+  {
+    "id": 16,
+    "type": "challenge_video",
+    "title": "Thử thách",
+    "content": {
+      "question": "Đuổi hình bắt chữ",
+      "answer": "Múa rìu qua mắt thợ",
+      "media": {
+        "kind": "video",
+        "source": "local",
+        "url": "/audio/mua-riu-qua-mat-tho.mp4",
+        "mime": "audio/mpeg"
+      }
+    },
+    "gameplay": {
+      "points": 20,
+      "timeLimit": 15
+    },
+    "status": "HIDDEN"
+  },
+  {
+    "id": 17,
+    "type": "challenge_video",
+    "title": "Thử thách",
+    "content": {
+      "question": "Đuổi hình bắt chữ",
+      "answer": "Đèn nhà ai nấy rạng",
+      "media": {
+        "kind": "video",
+        "source": "local",
+        "url": "/audio/den-nha-ai-nay-rang.mp4",
+        "mime": "audio/mpeg"
+      }
+    },
+    "gameplay": {
+      "points": 20,
+      "timeLimit": 15
+    },
+    "status": "HIDDEN"
+  },
+  {
+    "id": 18,
+    "type": "challenge_video",
+    "title": "Thử thách",
+    "content": {
+      "question": "Đuổi hình bắt chữ",
+      "answer": "Ăn cháo đá bát",
+      "media": {
+        "kind": "video",
+        "source": "local",
+        "url": "/audio/an-chao-da-bat.mp4",
+        "mime": "audio/mpeg"
+      }
+    },
+    "gameplay": {
+      "points": 20,
+      "timeLimit": 15
+    },
+    "status": "HIDDEN"
+  },
+  {
+    "id": 19,
+    "type": "challenge_video",
+    "title": "Thử thách",
+    "content": {
+      "question": "Thử thách dokidoki",
+      "answer": null,
+      "media": {
+        "kind": "video",
+        "source": "local",
+        "url": "/audio/dokidoki.mp4",
+        "mime": "audio/mpeg"
+      }
+    },
+    "gameplay": {
+      "points": 20,
+      "timeLimit": 15
+    },
+    "status": "HIDDEN"
+  },
+  {
+    "id": 20,
+    "type": "challenge_video",
+    "title": "Thử thách",
+    "content": {
+      "question": "Đuổi hình bắt chữ",
+      "answer": "Ăn trông nồi ngồi trông hướng",
+      "media": {
+        "kind": "video",
+        "source": "local",
+        "url": "/audio/an-trong-noi-ngoi-trong-huong.mp4",
+        "mime": "audio/mpeg"
+      }
+    },
+    "gameplay": {
+      "points": 20,
+      "timeLimit": 15
+    },
+    "status": "HIDDEN"
+  }
+]

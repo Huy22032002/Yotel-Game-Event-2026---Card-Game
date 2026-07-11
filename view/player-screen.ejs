@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Player Screen</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/socket.io/socket.io.js"></script>
+  </head>
+
+  <body
+    class="min-h-screen bg-cover bg-center bg-fixed flex items-center justify-center"
+    style="background-image: url(&quot;/images/bg.jpg&quot;)"
+  >
+    <div class="w-full max-w-lg mx-auto px-4 sm:px-6">
+      <div
+        id="joinBox"
+        class="relative bg-white/90 backdrop-blur-md rounded-3xl p-5 sm:p-8 shadow-2xl"
+      >
+        <h1
+          class="text-center text-2xl sm:text-4xl font-extrabold text-green-700 uppercase tracking-wide leading-tight"
+        >
+          Sẵn Sàng Nhập Cuộc?
+        </h1>
+
+        <p
+          class="text-center text-gray-500 mt-3 mb-6 sm:mb-8 text-sm sm:text-base"
+        >
+          Hoà nhập vào SUMMER TRIP đỉnh nhất 2026
+        </p>
+
+        <label
+          for="teamNameInput"
+          class="block text-green-600 font-bold text-sm mb-2"
+        >
+          Nhập tên team của bạn
+        </label>
+
+        <div class="relative mb-5 sm:mb-6">
+          <svg
+            class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M5.121 17.804A9 9 0 1118.88 17.804M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+            />
+          </svg>
+
+          <input
+            id="teamNameInput"
+            type="text"
+            placeholder="Cầu thủ ẩn danh..."
+            class="w-full pl-12 pr-4 py-5 rounded-2xl bg-gray-100 border border-gray-200 text-base sm:text-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+          />
+        </div>
+
+        <button
+          id="joinBtn"
+          class="w-full h-14 sm:h-16 rounded-2xl bg-green-500 hover:bg-green-600 text-white text-lg sm:text-xl font-extrabold shadow-lg transition-all duration-200 active:scale-95"
+        >
+          THAM GIA NGAY ⚽
+        </button>
+      </div>
+    </div>
+
+    <!-- <div id="buzzBox" class="hidden fixed inset-0 text-white overflow-hidden">
+      <div class="absolute inset-0 bg-black/45"></div>
+
+      <div class="relative z-10 min-h-screen flex flex-col items-center">
+        <div
+          class="w-[60%] h-16 bg-black/45 backdrop-blur-md flex items-center justify-between px-8"
+        >
+          <div class="text-2xl font-black italic text-emerald-300">
+            Chibi Kick-Off
+          </div>
+
+          <div class="flex gap-4 text-3xl">
+            <span>👤</span>
+            <span>⚙️</span>
+          </div>
+        </div>
+
+        <div
+          class="mt-4 px-16 py-3 rounded-full bg-zinc-900/80 border-2 border-emerald-400/60 shadow-[0_0_25px_rgba(52,211,153,.4)]"
+        >
+          <span
+            id="statusText"
+            class="font-black text-emerald-300 text-2xl tracking-widest"
+          >
+            ĐANG CHỜ MC MỞ CÂU HỎI (GAME PHASE WAITING)
+          </span>
+        </div>
+
+        <div
+          class="-mt-2 bg-emerald-500 text-white text-sm font-black px-5 py-1 rounded-full"
+        >
+          Team bạn đang ở rank #1
+        </div>
+
+        <h1 class="mt-4 text-5xl font-black text-white tracking-wide">
+          YOTEL MINI GAME EVENT
+        </h1>
+
+        <p id="teamNameText" class="mt-2 text-xl text-emerald-300 font-bold">
+          TEAM NAME
+        </p>
+
+        <div class="relative mt-12">
+          <div
+            class="absolute inset-0 rounded-full bg-emerald-400/40 blur-3xl scale-125"
+          ></div>
+
+          <button
+            id="buzzBtn"
+            class="relative flex flex-col items-center transition active:scale-95"
+          >
+            <div
+              class="w-[420px] h-[420px] rounded-full bg-white border-[18px] border-white/70 shadow-[0_0_90px_rgba(52,211,153,.9)]"
+            >
+              <img
+                src="/images/ball.png"
+                class="w-full h-full object-contain p-4"
+                alt="ball"
+              />
+            </div>
+          </button>
+        </div>
+
+        <button
+          id="buzzLabel"
+          class="-mt-6 z-20 bg-yellow-400 hover:bg-yellow-300 text-yellow-900 font-black text-2xl px-10 py-3 rounded-xl shadow-xl rotate-[-2deg]"
+        >
+          BUZZ!
+        </button>
+      </div>
+    </div> -->
+    <div id="buzzBox" class="hidden fixed inset-0 text-white overflow-hidden">
+      <div class="absolute inset-0 bg-black/55"></div>
+
+      <div
+        class="relative z-10 min-h-[100svh] flex flex-col items-center px-4 py-4"
+      >
+        <div
+          class="w-full max-w-md bg-black/45 backdrop-blur-md rounded-2xl px-4 py-3 flex items-center justify-between"
+        >
+          <div class="text-lg sm:text-2xl font-black italic text-emerald-300">
+            Chibi Kick-Off
+          </div>
+
+          <div class="text-sm font-black text-white/80">PLAYER</div>
+        </div>
+
+        <div
+          class="mt-4 w-full max-w-md px-4 py-3 rounded-2xl bg-zinc-900/85 border-2 border-emerald-400/60 shadow-[0_0_25px_rgba(52,211,153,.4)] text-center"
+        >
+          <span
+            id="statusText"
+            class="font-black text-emerald-300 text-lg sm:text-2xl tracking-wide"
+          >
+            ĐANG CHỜ MC
+          </span>
+        </div>
+
+        <h1
+          class="mt-5 text-center text-2xl sm:text-4xl font-black text-white tracking-wide"
+        >
+          YOTEL MINI GAME
+        </h1>
+
+        <p
+          id="teamNameText"
+          class="mt-2 text-lg sm:text-xl text-emerald-300 font-black text-center"
+        >
+          TEAM NAME
+        </p>
+
+        <div class="flex-1 flex items-center justify-center w-full">
+          <button
+            id="buzzBtn"
+            class="relative flex flex-col items-center justify-center transition active:scale-95 touch-manipulation"
+          >
+            <div
+              class="absolute inset-0 rounded-full bg-emerald-400/30 blur-3xl scale-110"
+            ></div>
+
+            <div
+              class="relative w-[72vw] h-[72vw] max-w-[360px] max-h-[360px] min-w-[240px] min-h-[240px] rounded-full bg-white border-[14px] border-white/80 shadow-[0_0_70px_rgba(52,211,153,.9)]"
+            >
+              <img
+                src="/images/ball.png"
+                class="w-full h-full object-contain p-4"
+                alt="ball"
+              />
+            </div>
+
+            <div
+              class="-mt-8 z-20 bg-yellow-400 hover:bg-yellow-300 text-yellow-900 font-black text-3xl px-12 py-4 rounded-2xl shadow-xl rotate-[-2deg]"
+            >
+              BUZZ!
+            </div>
+          </button>
+        </div>
+      </div>
+    </div>
+    <script>
+      const socket = io();
+      let team = null;
+
+      // lỗi sync, realtime update game status
+      socket.on("game:data", (data) => {
+        const statusText = document.getElementById("statusText");
+
+        if (!statusText) return;
+
+        if (data.phase === "STEALING" && data.isStealOpen) {
+          statusText.textContent = "NHẤN ĐỂ GIÀNH QUYỀN!";
+        } else if (data.phase === "ANSWERING") {
+          statusText.textContent = "ĐỘI ĐANG TRẢ LỜI...";
+        } else if (data.phase === "NO_ANSWER") {
+          statusText.textContent = "KHÔNG AI GIÀNH QUYỀN";
+        } else {
+          statusText.textContent = "ĐANG CHỜ MC MỞ CÂU HỎI";
+        }
+      });
+
+      async function postApi(url, body = {}) {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(body),
+        });
+
+        return res.json();
+      }
+
+      // event btn joinBtn => gửi tên team = socket
+      document.getElementById("joinBtn").addEventListener("click", () => {
+        const name = document.getElementById("teamNameInput").value.trim();
+
+        if (!name) {
+          alert("Nhập tên team");
+          return;
+        }
+
+        socket.emit("team:join", {
+          teamName: name,
+        });
+      });
+
+      // Nhận team vừa join từ server (realtime)
+      socket.on("team:joined", (joinedTeam) => {
+        team = joinedTeam;
+
+        document.getElementById("joinBox").classList.add("hidden");
+        document.getElementById("buzzBox").classList.remove("hidden");
+
+        document.getElementById("teamNameText").textContent =
+          `${team.name.toUpperCase()} (YOU)`;
+      });
+
+      // real time Buzz
+      function handleBuzz() {
+        if (!team) return;
+
+        socket.emit("team:buzz", {
+          teamId: team.id,
+        });
+
+        document.getElementById("statusText").textContent = "ĐÃ BUZZ!";
+      }
+
+      document.getElementById("buzzBtn").addEventListener("click", handleBuzz);
+      // document
+      //   .getElementById("buzzLabel")
+      //   .addEventListener("click", handleBuzz);
+    </script>
+  </body>
+</html>
